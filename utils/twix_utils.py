@@ -180,8 +180,8 @@ def get_dwell_time_bonus_spectra(twix_obj: mapvbvd._attrdict.AttrDict, multi_ech
 
     if (multi_echo_flag == "single_echo_2"):
         try:
-            sample_time_gas = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")])  # UVA doesn't need division by 2
-            sample_time_dis = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")])
+            sample_time_gas = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "14")]) * 0.5
+            sample_time_dis = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "8")]) * 0.5
             return sample_time_gas, sample_time_dis
         except:
             pass

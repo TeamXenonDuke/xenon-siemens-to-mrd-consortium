@@ -22,7 +22,7 @@ class Config(config_dict.ConfigDict):
         patient_height_mm (float): manual input for patient height in mm (optional)
         patient_weight_kg (float): manual input for patient weight in kg (optional)
         patient_age (int): manual input for patient age in years (optional)
-        patient_gender_key (str): manual input for patient gender (optional)
+        patient_sex (str): manual input for patient gender (optional)
             NONE (default, uses twix header), FEMALE, MALE, OTHER
     """
 
@@ -35,10 +35,10 @@ class Config(config_dict.ConfigDict):
         self.patient_demographics = False
 
         # Manual demographics input (optional), default values prompt usage of twix header
-        self.patient_height_mm = np.nan
-        self.patient_weight_kg = np.nan
-        self.patient_age = np.nan
-        self.patient_sex = constants.PatientSexKey.NONE.value
+        self.patient_height_mm = np.nan   # 1750.0 (mm, not cm)
+        self.patient_weight_kg = np.nan   # e.g. 70.0 (kg)
+        self.patient_age = np.nan	  # e.g. 45 (years)
+        self.patient_sex = constants.PatientSexKey.NONE.value   # or .FEMALE / .MALE
 
         # Load parameters in config
         self.recon = Recon()

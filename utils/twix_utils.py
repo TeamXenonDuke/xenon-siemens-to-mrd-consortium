@@ -145,7 +145,7 @@ def get_dwell_time(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
         dwell time in us
     """
     try:
-        return float(twix_obj.hdr.Phoenix[("sRXSPEC", "alDwellTime", "0")]) * 1e-3
+        return float(twix_obj.hdr.Phoenix[("sRXSPEC", "alDwellTime", "4")]) * 1e-3
     except:
         pass
     try:
@@ -165,20 +165,34 @@ def get_dwell_time_bonus_spectra(twix_obj: mapvbvd._attrdict.AttrDict, multi_ech
     """
     if (multi_echo_flag == "single_echo" or multi_echo_flag == "multi_echo"):
         try:
-            return float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")]) * 0.5  #dwell time in us, divide 2 bc oversampling
+            sample_time_gas = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")]) * 0.5  #dwell time in us, divide 2 bc oversampling
+            sample_time_dis = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")]) * 0.5
+            return sample_time_gas, sample_time_dis
         except:
             pass
     if (multi_echo_flag == "multi_echo_2"): 
         try:
-            return float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "14")]) * 0.5  #dwell time in us, divide 2 bc oversampling
+            sample_time_gas = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "14")]) * 0.5
+            sample_time_dis = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "8")]) * 0.5
+            return sample_time_gas, sample_time_dis
         except:
             pass
 
     if (multi_echo_flag == "single_echo_2"):
         try:
-            return float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")])  #dwell time in us, UAV don't need division by 2
+            sample_time_gas = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")])  # UVA doesn't need division by 2
+            sample_time_dis = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")])
+            return sample_time_gas, sample_time_dis
         except:
             pass
+
+    if (multi_echo_flag == "dixon8k"):
+            try:
+                sample_time_gas = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "14")]) * 0.5
+                sample_time_dis = float(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "8")]) * 0.5
+                return sample_time_gas, sample_time_dis
+            except:
+                pass
     raise ValueError("Could not find dwell time from twix object")
 
 
@@ -261,7 +275,7 @@ def get_center_freq(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
     raise ValueError("Could not find center frequency (MHz) from twix object")
 
 
-def get_excitation_freq(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
+def get_excitation_freq(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str = "single_echo") -> float:
     """Get the excitation frequency in Hz.
 
     Args:
@@ -271,7 +285,10 @@ def get_excitation_freq(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
     """
 
     try:
-        return twix_obj.hdr.Phoenix["sWipMemBlock", "alFree", "4"]
+        if multi_echo_flag == "dixon8k":
+            return twix_obj.hdr.Phoenix["sWipMemBlock", "alFree", "18"]
+        else:
+            return twix_obj.hdr.Phoenix["sWipMemBlock", "alFree", "4"]
     except:
         try:
             return twix_obj.hdr.MeasYaps[("sWiPMemBlock", "adFree", "8")]
@@ -324,7 +341,7 @@ def get_ramp_time(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
 
     return max(100, ramp_time) if ramp_time < 100 else ramp_time
     
-def get_prep_pulses(twix_obj: mapvbvd._attrdict.AttrDict) -> bool:
+def get_prep_pulses(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str = "single_echo") -> bool:
     """Indicates the use of prep pulses prior to data acquisition.
     
     Returns false by default.
@@ -333,12 +350,18 @@ def get_prep_pulses(twix_obj: mapvbvd._attrdict.AttrDict) -> bool:
     	twix_obj: twix object returned from mapVBVD function.
     Returns:
     	flag indicating prep pulses were used
-    """
+    """     
     try:
-        if twix_obj.hdr.Phoenix["sWipMemBlock", "alFree", "15"] > 0:
-            return True
+        if multi_echo_flag == "dixon8k":
+            if twix_obj.hdr.Phoenix["sWipMemBlock", "alFree", "12"] > 0:
+                return True
+            else:
+                return False
         else:
-            return False
+            if twix_obj.hdr.Phoenix["sWipMemBlock", "alFree", "15"] > 0:
+                return True
+            else:
+                return False
     except:
     	return False
 
@@ -407,6 +430,8 @@ def get_TE(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str = "single_
             ]
     elif multi_echo_flag == "multi_echo":
         return [twix_obj.hdr.Phoenix[("alTE", "0")] * 1e-3, twix_obj.hdr.Phoenix[("alTE", "1")] * 1e-3]
+    elif multi_echo_flag == "dixon8k":
+        return twix_obj.hdr.Phoenix[("alTE", "4")] * 1e-3
     elif "single_echo" in multi_echo_flag:
         return twix_obj.hdr.Phoenix[("alTE", "0")] * 1e-3
     else:
@@ -423,20 +448,16 @@ def get_flipangle_dissolved(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_fla
         flip angle in degrees
     """
 
-    if multi_echo_flag == "multi_echo_2" or multi_echo_flag == "multi_echo" or multi_echo_flag == "single_echo_2":
-        try:
-            return float(twix_obj.hdr.MeasYaps[("adFlipAngleDegree", "2")])
-        except:
-            raise ValueError("Unable to find dissolved-phase flip angle in twix object.")
-
-    elif multi_echo_flag == "single_echo":
+    if multi_echo_flag == "single_echo":
         try:
             return float(twix_obj.hdr.MeasYaps[("adFlipAngleDegree", "1")])
         except:
             raise ValueError("Unable to find dissolved-phase flip angle in twix object.")
-        
     else:
-        raise ValueError("Unable to find dissolved-phase flip angle in twix object.")
+        try:
+            return float(twix_obj.hdr.MeasYaps[("adFlipAngleDegree", "2")])
+        except:
+            raise ValueError("Unable to find dissolved-phase flip angle in twix object.")
 
 
 def get_flipangle_gas(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str = "single_echo") -> float:
@@ -448,12 +469,7 @@ def get_flipangle_gas(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str
     Returns:
         flip angle in degrees. Returns 0.5 degrees if not found.
     """
-    if multi_echo_flag == "multi_echo_2" or multi_echo_flag == "multi_echo" or multi_echo_flag == "single_echo_2":
-        try:
-            return float(twix_obj.hdr.MeasYaps[("adFlipAngleDegree", "1")])
-        except:
-            raise ValueError("Unable to find gas-phase flip angle in twix object.")
-    else:
+    if multi_echo_flag == "single_echo":
         try:
             return float(twix_obj.hdr.Meas["adFlipAngleDegree"].split(" ")[0])
         except:
@@ -471,8 +487,14 @@ def get_flipangle_gas(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str
             return float(twix_obj.hdr.MeasYaps[("sWiPMemBlock", "adFree", "5")])
         except:
             pass
-        logging.info("Returning default flip angle of 0.5 degrees.")
-        return 0.5
+    else:
+        try:
+            return float(twix_obj.hdr.MeasYaps[("adFlipAngleDegree", "1")])
+        except:
+            pass
+
+    logging.info("Returning default flip angle of 0.5 degrees.")
+    return 0.5
 
 
 def get_flipangle_proton(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
@@ -533,18 +555,28 @@ def get_protocol_name(twix_obj: mapvbvd._attrdict.AttrDict) -> str:
     except:
         return "unknown"
 
-def get_bonus_spectra_position(twix_obj: mapvbvd._attrdict.AttrDict,fid_type: str) -> str:
+def get_bonus_spectra_position(
+    twix_obj: mapvbvd._attrdict.AttrDict,
+    fid_type: str,
+    dixon8k_flag: bool = False
+) -> str:
     """Return bonus spectra position as string: 'before' or 'after'."""
     if fid_type == "dis":
-        try:
-            bonus_pos = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "alFree", "11")])
-        except:
-            bonus_pos = 2  # default to 'after'
+        if dixon8k_flag:
+            bonus_pos = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "alFree", "8")])
+        else:
+            try:
+                bonus_pos = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "alFree", "11")])
+            except:
+                bonus_pos = 2  # default to 'after'
     elif fid_type == "gas":
-        try:
-            bonus_pos = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "alFree", "13")])
-        except:
-            bonus_pos = 2  # default to 'after'
+        if dixon8k_flag:
+            bonus_pos = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "alFree", "10")])
+        else:
+            try:
+                bonus_pos = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "alFree", "13")])
+            except:
+                bonus_pos = 2  # default to 'after'
     else:
         raise ValueError("Invalid FID type: must be 'gas' or 'dis'")
 
@@ -624,6 +656,8 @@ def get_bonus_number_gas(
         bonus_number_gas = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "10")])
     elif multi_echo_flag == "multi_echo_2" or multi_echo_flag == "single_echo_2":
         bonus_number_gas = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")])
+    elif multi_echo_flag == "dixon8k":
+        bonus_number_gas = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "9")])
     else:
         raise ValueError("Unable to extract number of gas bonus spectra.")
     
@@ -645,6 +679,8 @@ def get_bonus_number_dissolved(
         bonus_number_dissolved = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "5")])
     elif multi_echo_flag == "multi_echo_2" or multi_echo_flag == "single_echo_2":
         bonus_number_dissolved = int(twix_obj.hdr.MeasYaps[("sWipMemBlock","adFree","3")])
+    elif multi_echo_flag == "dixon8k":
+        bonus_number_dissolved = int(twix_obj.hdr.MeasYaps[("sWipMemBlock", "adFree", "3")])
     else:
         raise ValueError("Unable to extract number of dissolved bonus spectra.")
     
@@ -760,7 +796,7 @@ def get_bonus_spectra_npoints(twix_obj, multi_echo_flag: str = "single_echo"):
     # Direct access with tuple path keys
     yaps = twix_obj.hdr.MeasYaps
 
-    if multi_echo_flag != "single_echo_2" and multi_echo_flag != "multi_echo_2":
+    if multi_echo_flag != "single_echo_2" and multi_echo_flag != "multi_echo_2" and multi_echo_flag != "dixon8k":
         if ('sWipMemBlock','adFree','8') in yaps:
             spectReso   = int(yaps[('sWipMemBlock','adFree','8')])   # MATLAB {9}
 
@@ -1159,6 +1195,141 @@ def get_gx_data_multi_echo_2(twix_obj: mapvbvd._attrdict.AttrDict) -> Dict[str, 
     # set bonus spectra labels
     n_echo_dis = int(twix_obj.hdr.Phoenix[("alTR", "4")])
     n_echo_gas = int(twix_obj.hdr.Phoenix[("alTR", "3")])
+    n_echoes = n_echo_dis + n_echo_gas
+ 
+    if bonus_position_dis == "before" and bonus_position_gas == "before":
+        # set bonus spectra labels
+        bonus_spectra_labels[:bonus_number] = constants.BonusSpectraLabels.BONUS
+
+        # assign contrast labels for bonus spectra
+        contrast_labels[:bonus_number_dissolved] = constants.ContrastLabels.DISSOLVED
+        contrast_labels[bonus_number_dissolved:bonus_number] = constants.ContrastLabels.GAS
+
+        # assign contrast labels for main data
+        for i in range(n_echo_gas):
+            contrast_labels[bonus_number+i::n_echoes] = constants.ContrastLabels.GAS
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis):
+            contrast_labels[bonus_number+i::n_echoes] = constants.ContrastLabels.DISSOLVED
+
+        # assign set labels
+        set_labels[:bonus_number] = 1
+        for i in range(n_echo_gas):
+            set_labels[bonus_number+i::n_echoes] = i+1
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis): 
+            set_labels[bonus_number+i::n_echoes] = (i-n_echo_gas) + 1
+
+    elif bonus_position_dis == "after" and bonus_position_gas == "after":
+        # set bonus spectra labels
+        bonus_spectra_labels[-bonus_number:] = constants.BonusSpectraLabels.BONUS
+
+        # assign contrast labels for bonus spectra
+        contrast_labels[-bonus_number_gas:] = constants.ContrastLabels.GAS
+        contrast_labels[-bonus_number:-bonus_number_gas] = constants.ContrastLabels.DISSOLVED
+
+         # assign contrast labels for main data
+        for i in range(n_echo_gas):
+            contrast_labels[i:-bonus_number:n_echoes] = constants.ContrastLabels.GAS
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis):
+            contrast_labels[i:-bonus_number:n_echoes] = constants.ContrastLabels.DISSOLVED
+        
+        # assign set labels   
+        set_labels[-bonus_number:] = 1
+        for i in range(n_echo_gas):
+            set_labels[i:-bonus_number:n_echoes] = i+1
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis): 
+            set_labels[i:-bonus_number:n_echoes] = (i-n_echo_gas) + 1    
+    
+    elif bonus_position_dis == "before" and bonus_position_gas == "after":
+        # set bonus spectra labels
+        bonus_spectra_labels[:bonus_number_dissolved] = constants.BonusSpectraLabels.BONUS
+        bonus_spectra_labels[-bonus_number_gas:] = constants.BonusSpectraLabels.BONUS
+
+        # assign contrast labels for bonus spectra
+        contrast_labels[:bonus_number_dissolved] = constants.ContrastLabels.DISSOLVED
+        contrast_labels[-bonus_number_gas:] = constants.ContrastLabels.GAS
+
+        # assign contrast labels for main data
+        for i in range(n_echo_gas):
+            contrast_labels[bonus_number_dissolved+i:-bonus_number_gas:n_echoes] = constants.ContrastLabels.GAS
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis):
+            contrast_labels[bonus_number_dissolved+i:-bonus_number_gas:n_echoes] = constants.ContrastLabels.DISSOLVED
+
+        # assign set labels
+        set_labels[:bonus_number_dissolved] = 1
+        set_labels[-bonus_number_gas:] = 1
+        for i in range(n_echo_gas):
+            set_labels[bonus_number_dissolved+i:-bonus_number_gas:n_echoes] = i+1
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis): 
+            set_labels[bonus_number_dissolved+i:-bonus_number_gas:n_echoes] = (i-n_echo_gas) + 1
+    
+    elif bonus_position_dis == "after" and bonus_position_gas == "before":
+        # set bonus spectra labels
+        bonus_spectra_labels[:bonus_number_gas] = constants.BonusSpectraLabels.BONUS
+        bonus_spectra_labels[-bonus_number_dissolved:] = constants.BonusSpectraLabels.BONUS
+
+        # assign contrast labels for bonus spectra
+        contrast_labels[-bonus_number_dissolved:] = constants.ContrastLabels.DISSOLVED
+        contrast_labels[:bonus_number_gas] = constants.ContrastLabels.GAS
+
+        # assign contrast labels for main data
+        for i in range(n_echo_gas):
+            contrast_labels[bonus_number_gas+i:-bonus_number_dissolved:n_echoes] = constants.ContrastLabels.GAS
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis):
+            contrast_labels[bonus_number_gas+i:-bonus_number_dissolved:n_echoes] = constants.ContrastLabels.DISSOLVED
+
+        # assign set labels
+        set_labels[-bonus_number_dissolved:] = 1
+        set_labels[:bonus_number_gas:] = 1
+        for i in range(n_echo_gas):
+            set_labels[bonus_number_gas+i:-bonus_number_dissolved:n_echoes] = i+1
+        for i in range(n_echo_gas,n_echo_gas + n_echo_dis): 
+            set_labels[bonus_number_gas+i:-bonus_number_dissolved:n_echoes] = (i-n_echo_gas) + 1
+
+    n_frames = int((raw_fids.shape[0] - bonus_number) / n_echoes)
+    data_gas = raw_fids[
+        contrast_labels == constants.ContrastLabels.GAS
+    ]
+    data_dis = raw_fids[
+        contrast_labels== constants.ContrastLabels.DISSOLVED
+    ]
+    
+    return {
+        constants.IOFields.FIDS: raw_fids,
+        constants.IOFields.FIDS_GAS: data_gas,
+        constants.IOFields.FIDS_DIS: data_dis,
+        constants.IOFields.CONTRAST_LABELS: contrast_labels,
+        constants.IOFields.SET_LABELS: set_labels,
+        constants.IOFields.BONUS_SPECTRA_LABELS: bonus_spectra_labels,
+        constants.IOFields.N_FRAMES: n_frames,
+        constants.IOFields.N_ECHO_DIS: n_echo_dis,
+        constants.IOFields.N_ECHO_GAS: n_echo_gas
+    }
+
+def get_gx_data_dixon8k(twix_obj: mapvbvd._attrdict.AttrDict) -> Dict[str, Any]:
+    """Get the dissolved phase and gas phase FIDs from twix object.
+    Args:
+        twix_obj: twix object returned from mapVBVD function
+    Returns:
+        TODO
+    """
+    
+    raw_fids = read_long_spectra_uniform(twix_obj)
+    contrast_labels = np.zeros(raw_fids.shape[0])
+    set_labels = np.zeros(raw_fids.shape[0])
+    bonus_spectra_labels = (
+        np.ones(raw_fids.shape[0]) * constants.BonusSpectraLabels.NOT_BONUS
+    )
+
+    # extract number of bonus spectra
+    bonus_number_gas = get_bonus_number_gas(twix_obj, "dixon8k")
+    bonus_number_dissolved = get_bonus_number_dissolved(twix_obj, "dixon8k")
+    bonus_number = bonus_number_gas + bonus_number_dissolved
+    bonus_position_dis = get_bonus_spectra_position(twix_obj,"dis",True) # returns "before" or "after"
+    bonus_position_gas = get_bonus_spectra_position(twix_obj,"gas",True) # returns "before" or "after"
+
+    # set bonus spectra labels
+    n_echo_dis = int(twix_obj.hdr.Phoenix[("alTR", "10")])
+    n_echo_gas = int(twix_obj.hdr.Phoenix[("alTR", "9")])
     n_echoes = n_echo_dis + n_echo_gas
  
     if bonus_position_dis == "before" and bonus_position_gas == "before":

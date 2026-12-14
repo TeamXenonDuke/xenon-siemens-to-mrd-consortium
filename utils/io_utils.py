@@ -394,10 +394,6 @@ def read_ute_twix(
         constants.IOFields.FIELD_STRENGTH: twix_utils.get_field_strength(twix_obj),
         constants.IOFields.FIDS: data_dict[constants.IOFields.FIDS],
         constants.IOFields.FOV: twix_utils.get_FOV(twix_obj),
-        constants.IOFields.XE_CENTER_FREQUENCY: twix_utils.get_center_freq(twix_obj),
-        constants.IOFields.XE_DISSOLVED_OFFSET_FREQUENCY: twix_utils.get_excitation_freq(
-            twix_obj
-        ),
         constants.IOFields.INSTITUTION: twix_utils.get_institution(twix_obj),
         constants.IOFields.N_FRAMES: data_dict[constants.IOFields.N_FRAMES],
         constants.IOFields.N_POINTS: data_dict[constants.IOFields.FIDS].shape[1],
@@ -408,9 +404,9 @@ def read_ute_twix(
         constants.IOFields.SCAN_DATE: twix_utils.get_scan_date(twix_obj),
         constants.IOFields.SYSTEM_VENDOR: twix_utils.get_system_vendor(twix_obj),
         constants.IOFields.SOFTWARE_VERSION: twix_utils.get_software_version(twix_obj),
-        constants.IOFields.TE: twix_utils.get_TE(twix_obj),
+        constants.IOFields.TE: twix_utils.get_TE(twix_obj, config.mutli_echo),
         constants.IOFields.TR_PROTON: twix_utils.get_TR(twix_obj),
-        constants.IOFields.PREP_PULSES: twix_utils.get_prep_pulses(twix_obj),
+        constants.IOFields.PREP_PULSES: twix_utils.get_prep_pulses(twix_obj, config.multi_echo),
         constants.IOFields.PATIENT_BIRTHDAY: twix_utils.get_patient_birthday(twix_obj, config),
         constants.IOFields.PATIENT_HEIGHT: twix_utils.get_patient_height(twix_obj, config),
         constants.IOFields.PATIENT_SEX: twix_utils.get_patient_sex(twix_obj, config),

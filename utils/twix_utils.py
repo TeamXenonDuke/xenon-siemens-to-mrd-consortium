@@ -149,6 +149,10 @@ def get_dwell_time(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
     except:
         pass
     try:
+        return float(twix_obj.hdr.Phoenix[("sRXSPEC", "alDwellTime", "0")]) * 1e-3
+    except:
+        pass
+    try:
         return float(twix_obj.hdr.Meas.alDwellTime.split(" ")[0]) * 1e-3
     except:
         pass

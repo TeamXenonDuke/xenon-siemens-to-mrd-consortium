@@ -314,10 +314,10 @@ def read_dis_twix(
         constants.IOFields.BONUS_SPECTRA_LABELS: data_dict[
             constants.IOFields.BONUS_SPECTRA_LABELS
         ],
-        constants.IOFields.SAMPLE_TIME: twix_utils.get_dwell_time(twix_obj),
-        constants.IOFields.SAMPLE_TIME_BONUS_SPECTRA: twix_utils.get_dwell_time_bonus_spectra(twix_obj,config.multi_echo),
-        constants.IOFields.FA_DIS: twix_utils.get_flipangle_dissolved(twix_obj,config.multi_echo),
-        constants.IOFields.FA_GAS: twix_utils.get_flipangle_gas(twix_obj,config.multi_echo),
+        constants.IOFields.SAMPLE_TIME: twix_utils.get_dwell_time(twix_obj, config.multi_echo),
+        constants.IOFields.SAMPLE_TIME_BONUS_SPECTRA: twix_utils.get_dwell_time_bonus_spectra(twix_obj, config.multi_echo),
+        constants.IOFields.FA_DIS: twix_utils.get_flipangle_dissolved(twix_obj, config.multi_echo),
+        constants.IOFields.FA_GAS: twix_utils.get_flipangle_gas(twix_obj, config.multi_echo),
         constants.IOFields.FIELD_STRENGTH: twix_utils.get_field_strength(twix_obj),
         constants.IOFields.FIDS: data_dict[constants.IOFields.FIDS],
         constants.IOFields.FIDS_DIS: data_dict[constants.IOFields.FIDS_DIS],
@@ -325,7 +325,7 @@ def read_dis_twix(
         constants.IOFields.FOV: twix_utils.get_FOV(twix_obj),
         constants.IOFields.XE_CENTER_FREQUENCY: twix_utils.get_center_freq(twix_obj),
         constants.IOFields.XE_DISSOLVED_OFFSET_FREQUENCY: twix_utils.get_excitation_freq(
-            twix_obj,config.multi_echo
+            twix_obj, config.multi_echo
         ),
         constants.IOFields.INSTITUTION: twix_utils.get_institution(twix_obj),
         constants.IOFields.N_FRAMES: data_dict[constants.IOFields.N_FRAMES],
@@ -338,7 +338,7 @@ def read_dis_twix(
         constants.IOFields.SCAN_DATE: twix_utils.get_scan_date(twix_obj),
         constants.IOFields.SYSTEM_VENDOR: twix_utils.get_system_vendor(twix_obj),
         constants.IOFields.SOFTWARE_VERSION: twix_utils.get_software_version(twix_obj),
-        constants.IOFields.TE: twix_utils.get_TE(twix_obj,config.multi_echo),
+        constants.IOFields.TE: twix_utils.get_TE(twix_obj, config.multi_echo),
         constants.IOFields.TR_GAS: twix_utils.get_TR_dissolved(twix_obj),
         constants.IOFields.TR_DIS: twix_utils.get_TR_dissolved(twix_obj),
         constants.IOFields.BANDWIDTH: twix_utils.get_bandwidth(

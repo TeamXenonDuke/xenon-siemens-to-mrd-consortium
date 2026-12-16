@@ -136,7 +136,7 @@ def get_patient_sex(twix_obj: mapvbvd._attrdict.AttrDict, config) -> str:
     return patient_sex
 
 
-def get_dwell_time(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str = "single_echo") -> float:
+def get_dwell_time(twix_obj: mapvbvd._attrdict.AttrDict) -> float:
     """Get the dwell time in us.
 
     Args:
@@ -144,13 +144,10 @@ def get_dwell_time(twix_obj: mapvbvd._attrdict.AttrDict, multi_echo_flag: str = 
     Returns:
         dwell time in us
     """
-    if multi_echo_flag == "dixon8K":
-        return float(twix_obj.hdr.Phoenix[("sRXSPEC", "alDwellTime", "4")]) * 1e-3
-    else:
-        try:
-            return float(twix_obj.hdr.Phoenix[("sRXSPEC", "alDwellTime", "0")]) * 1e-3
-        except:
-            pass
+    try:
+        return float(twix_obj.hdr.Phoenix[("sRXSPEC", "alDwellTime", "0")]) * 1e-3
+    except:
+        pass
     try:
         return float(twix_obj.hdr.Meas.alDwellTime.split(" ")[0]) * 1e-3
     except:

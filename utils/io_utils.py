@@ -314,7 +314,7 @@ def read_dis_twix(
         constants.IOFields.BONUS_SPECTRA_LABELS: data_dict[
             constants.IOFields.BONUS_SPECTRA_LABELS
         ],
-        constants.IOFields.SAMPLE_TIME: twix_utils.get_dwell_time(twix_obj, config.multi_echo),
+        constants.IOFields.SAMPLE_TIME: twix_utils.get_dwell_time(twix_obj),
         constants.IOFields.SAMPLE_TIME_BONUS_SPECTRA: twix_utils.get_dwell_time_bonus_spectra(twix_obj, config.multi_echo),
         constants.IOFields.FA_DIS: twix_utils.get_flipangle_dissolved(twix_obj, config.multi_echo),
         constants.IOFields.FA_GAS: twix_utils.get_flipangle_gas(twix_obj, config.multi_echo),

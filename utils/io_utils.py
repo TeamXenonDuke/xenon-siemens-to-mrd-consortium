@@ -192,6 +192,8 @@ def auto_select_gx_protocol(twix_obj: mapvbvd._attrdict.AttrDict) -> str:
     number_of_alTR = twix_utils.get_alTR(twix_obj);
     if number_of_alTR == 0:
         raise ValueError("Cannot automatically select GX protocol. Require manual selection")
+    elif number_of_alTR == 25:
+        return "dixon8k"
     elif number_of_alTR == 7:
         echo_number = int(twix_obj.hdr.Phoenix[("alTR","4")])
         if echo_number == 1:
@@ -287,7 +289,7 @@ def read_dis_twix(
     twix_obj.image.squeeze = True
     twix_obj.image.flagIgnoreSeg = True
     twix_obj.image.flagRemoveOS = False
-    
+
     # read gx data
     if config.multi_echo == "multi_echo_2":
         data_dict = twix_utils.get_gx_data_multi_echo_2(twix_obj=twix_obj)
@@ -295,6 +297,8 @@ def read_dis_twix(
         data_dict = twix_utils.get_gx_data_multi_echo(twix_obj=twix_obj)
     elif "single_echo" in config.multi_echo:
         data_dict = twix_utils.get_gx_data(twix_obj=twix_obj,multi_echo_flag=config.multi_echo)
+    elif config.multi_echo == "dixon8k":
+        data_dict = twix_utils.get_gx_data_dixon8k(twix_obj=twix_obj)
     else:
         raise ValueError("Could not read gas exchange data.")
     filename = os.path.basename(path)
@@ -311,9 +315,9 @@ def read_dis_twix(
             constants.IOFields.BONUS_SPECTRA_LABELS
         ],
         constants.IOFields.SAMPLE_TIME: twix_utils.get_dwell_time(twix_obj),
-        constants.IOFields.SAMPLE_TIME_BONUS_SPECTRA: twix_utils.get_dwell_time_bonus_spectra(twix_obj,config.multi_echo),
-        constants.IOFields.FA_DIS: twix_utils.get_flipangle_dissolved(twix_obj,config.multi_echo),
-        constants.IOFields.FA_GAS: twix_utils.get_flipangle_gas(twix_obj,config.multi_echo),
+        constants.IOFields.SAMPLE_TIME_BONUS_SPECTRA: twix_utils.get_dwell_time_bonus_spectra(twix_obj, config.multi_echo),
+        constants.IOFields.FA_DIS: twix_utils.get_flipangle_dissolved(twix_obj, config.multi_echo),
+        constants.IOFields.FA_GAS: twix_utils.get_flipangle_gas(twix_obj, config.multi_echo),
         constants.IOFields.FIELD_STRENGTH: twix_utils.get_field_strength(twix_obj),
         constants.IOFields.FIDS: data_dict[constants.IOFields.FIDS],
         constants.IOFields.FIDS_DIS: data_dict[constants.IOFields.FIDS_DIS],
@@ -321,7 +325,7 @@ def read_dis_twix(
         constants.IOFields.FOV: twix_utils.get_FOV(twix_obj),
         constants.IOFields.XE_CENTER_FREQUENCY: twix_utils.get_center_freq(twix_obj),
         constants.IOFields.XE_DISSOLVED_OFFSET_FREQUENCY: twix_utils.get_excitation_freq(
-            twix_obj
+            twix_obj, config.multi_echo
         ),
         constants.IOFields.INSTITUTION: twix_utils.get_institution(twix_obj),
         constants.IOFields.N_FRAMES: data_dict[constants.IOFields.N_FRAMES],
@@ -334,7 +338,7 @@ def read_dis_twix(
         constants.IOFields.SCAN_DATE: twix_utils.get_scan_date(twix_obj),
         constants.IOFields.SYSTEM_VENDOR: twix_utils.get_system_vendor(twix_obj),
         constants.IOFields.SOFTWARE_VERSION: twix_utils.get_software_version(twix_obj),
-        constants.IOFields.TE: twix_utils.get_TE(twix_obj,config.multi_echo),
+        constants.IOFields.TE: twix_utils.get_TE(twix_obj, config.multi_echo),
         constants.IOFields.TR_GAS: twix_utils.get_TR_dissolved(twix_obj),
         constants.IOFields.TR_DIS: twix_utils.get_TR_dissolved(twix_obj),
         constants.IOFields.BANDWIDTH: twix_utils.get_bandwidth(
@@ -342,7 +346,7 @@ def read_dis_twix(
         ),
         constants.IOFields.N_ECHO_DIS: data_dict[constants.IOFields.N_ECHO_DIS],
         constants.IOFields.N_ECHO_GAS: data_dict[constants.IOFields.N_ECHO_GAS],
-        constants.IOFields.PREP_PULSES: twix_utils.get_prep_pulses(twix_obj),
+        constants.IOFields.PREP_PULSES: twix_utils.get_prep_pulses(twix_obj, config.multi_echo),
         constants.IOFields.PATIENT_BIRTHDAY: twix_utils.get_patient_birthday(twix_obj, config),
         constants.IOFields.PATIENT_HEIGHT: twix_utils.get_patient_height(twix_obj, config),
         constants.IOFields.PATIENT_SEX: twix_utils.get_patient_sex(twix_obj, config),
@@ -390,10 +394,6 @@ def read_ute_twix(
         constants.IOFields.FIELD_STRENGTH: twix_utils.get_field_strength(twix_obj),
         constants.IOFields.FIDS: data_dict[constants.IOFields.FIDS],
         constants.IOFields.FOV: twix_utils.get_FOV(twix_obj),
-        constants.IOFields.XE_CENTER_FREQUENCY: twix_utils.get_center_freq(twix_obj),
-        constants.IOFields.XE_DISSOLVED_OFFSET_FREQUENCY: twix_utils.get_excitation_freq(
-            twix_obj
-        ),
         constants.IOFields.INSTITUTION: twix_utils.get_institution(twix_obj),
         constants.IOFields.N_FRAMES: data_dict[constants.IOFields.N_FRAMES],
         constants.IOFields.N_POINTS: data_dict[constants.IOFields.FIDS].shape[1],
